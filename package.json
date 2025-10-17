@@ -1,0 +1,31 @@
+{
+  "name": "credential-signer",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "URL-Free Open Badge Signer using W3C Data Integrity and DID:key verification methods",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node examples/test-signing-simple.js"
+  },
+  "keywords": [
+    "open-badges",
+    "verifiable-credentials",
+    "did-key",
+    "url-free",
+    "w3c-data-integrity",
+    "eddsa-rdfc-2022",
+    "digital-signatures"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@digitalbazaar/eddsa-rdfc-2022-cryptosuite": "^1.2.0",
+    "base64url": "^3.0.1",
+    "bs58": "^6.0.0",
+    "express": "^4.21.2",
+    "node-fetch": "^3.3.2",
+    "tweetnacl": "^1.0.3"
+  }
+}

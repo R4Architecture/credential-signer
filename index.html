@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Open Badge v3 Signer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .step {
+            margin-bottom: 40px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .step.active {
+            border-color: #007cba;
+            background-color: #f8f9ff;
+        }
+        .step-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        .step.active .step-header {
+            color: #007cba;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            box-sizing: border-box;
+        }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007cba;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: #005a8a;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .error {
+            background-color: #ffe6e6;
+            border: 1px solid #ff9999;
+            color: #cc0000;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success {
+            background-color: #e6ffe6;
+            border: 1px solid #99ff99;
+            color: #006600;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .validation-result {
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .signing-info {
+            background-color: #fff9e6;
+            border: 1px solid #ffcc00;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .key-pair-section {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            background-color: #f9f9f9;
+        }
+        .hidden {
+            display: none;
+        }
+        pre {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .download-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e8f5e8;
+            border-radius: 4px;
+        }
+        .info {
+            background-color: #e6f3ff;
+            border: 1px solid #99ccff;
+            color: #0066cc;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏆 Open Badge v3 Signer</h1>
+        <p>A comprehensive tool for validating and signing Open Badge v3 credentials using ed25519 with base58btc encoding.</p>
+
+        <div class="info">
+            <strong>Architecture:</strong> Client-side validation + Server-side signing for maximum security and compatibility
+        </div>
+
+        <!-- Step 1: Validation -->
+        <div class="step active" id="step1">
+            <div class="step-header">📋 Step 1: Badge Validation</div>
+            <p>Paste your Open Badge v3 JSON below to validate it against the specification:</p>
+            <textarea id="badgeInput" placeholder="Paste your Open Badge v3 JSON here..."></textarea>
+            <br>
+            <button id="validateBtn">🔍 Validate Badge</button>
+            <button id="loadExampleBtn">📄 Load Example Badge</button>
+            <div id="validationResult"></div>
+        </div>
+
+        <!-- Step 2: Signing Preview -->
+        <div class="step" id="step2">
+            <div class="step-header">👁️ Step 2: Signing Information Preview</div>
+            <p>Review the values that will be used for signing:</p>
+            <div id="signingPreview"></div>
+            <button id="proceedToSignBtn" disabled>➡️ Proceed to Signing</button>
+        </div>
+
+        <!-- Step 3: Key Management & Signing -->
+        <div class="step" id="step3">
+            <div class="step-header">🔐 Step 3: Key Management & Signing</div>
+
+            <div class="key-pair-section">
+                <h4>🗝️ Key Pair Management</h4>
+                <div>
+                    <label for="privateKey"><strong>Private Key (base64url format):</strong></label>
+                    <input type="password" id="privateKey" placeholder="Enter your private key (base64url format)">
+
+                    <label for="controller"><strong>Controller (DID):</strong></label>
+                    <input type="text" id="controller" placeholder="did:key:z6Mk..." value="did:key:z6MkjZdnfHrbtVwNcr96U7k8qjxYafBttA218CdJM8Nw4iNp">
+
+                    <button id="loadExampleKeyBtn">📋 Load Example Key</button>
+                    <button id="generateKeyBtn">🎲 Generate New Key Pair</button>
+                </div>
+                <div id="keyPairInfo" class="hidden">
+                    <h5>ℹ️ Key Information:</h5>
+                    <p id="keyInfo"></p>
+                </div>
+            </div>
+
+            <button id="signBadgeBtn" disabled>✍️ Sign Badge</button>
+            <div id="signResult"></div>
+
+            <div id="downloadSection" class="download-section hidden">
+                <h4>📥 Download Signed Badge</h4>
+                <button id="downloadBtn">💾 Download Signed Badge JSON</button>
+                <p>Your signed badge is ready for download as a JSON file.</p>
+            </div>
+        </div>
+
+        <!-- Technical Information -->
+        <div class="step">
+            <div class="step-header">🔧 Technical Information</div>
+            <div class="validation-result">
+                <h4>Supported Features:</h4>
+                <ul>
+                    <li>✅ <strong>Open Badge v3 Validation</strong> - Complete spec compliance checking</li>
+                    <li>✅ <strong>ed25519 Signatures</strong> - Cryptographically secure signing</li>
+                    <li>✅ <strong>base58btc Encoding</strong> - Compatible with DID specifications</li>
+                    <li>✅ <strong>JSON-LD Proof Generation</strong> - Standards-compliant proofs</li>
+                    <li>✅ <strong>Context Resolution</strong> - Automatic JSON-LD context loading</li>
+                </ul>
+
+                <h4>Security Model:</h4>
+                <ul>
+                    <li>🔒 Private keys processed server-side only</li>
+                    <li>🌐 No sensitive data transmitted over network except during signing</li>
+                    <li>✅ Validation happens client-side for immediate feedback</li>
+                    <li>🔐 Ed25519Signature2020 with assertionMethod purpose</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        console.log('🚀 Open Badge v3 Signer initialized');
+
+        // Application state
+        let currentBadge = null;
+        let signedBadge = null;
+
+        // OBv3 validation constants
+        const REQUIRED_CONTEXTS = [
+            'https://www.w3.org/ns/credentials/v2',
+            'https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json'
+        ];
+
+        const OB_V3_SCHEMAS = [
+            'https://purl.imsglobal.org/spec/ob/v3p0/schema/json/ob_v3p0_achievementcredential_schema.json',
+            'https://purl.imsglobal.org/spec/ob/v3p0/schema/json/ob_v3p0_openbadgecredential_schema.json'
+        ];
+
+        // Badge validator class - completely self-contained
+        class OpenBadgeValidator {
+            static validate(badgeData) {
+                console.log('🔍 Starting badge validation...');
+                const errors = [];
+                const warnings = [];
+
+                try {
+                    const badge = typeof badgeData === 'string' ? JSON.parse(badgeData) : badgeData;
+                    console.log('📋 Parsed badge:', badge);
+
+                    // Core validation checks
+                    this.validateStructure(badge, errors);
+                    this.validateContext(badge, errors, warnings);
+                    this.validateTypes(badge, errors);
+                    this.validateIssuer(badge, errors);
+                    this.validateCredentialSubject(badge, errors, warnings);
+                    this.validateDates(badge, warnings);
+                    this.validateSchemas(badge, warnings);
+
+                    const isValid = errors.length === 0;
+                    console.log(`✅ Validation complete. Valid: ${isValid}, Errors: ${errors.length}, Warnings: ${warnings.length}`);
+
+                    return {
+                        valid: isValid,
+                        errors,
+                        warnings,
+                        badge
+                    };
+
+                } catch (parseError) {
+                    console.error('❌ JSON parsing failed:', parseError);
+                    return {
+                        valid: false,
+                        errors: [`JSON Parse Error: ${parseError.message}`],
+                        warnings: [],
+                        badge: null
+                    };
+                }
+            }
+
+            static validateStructure(badge, errors) {
+                const requiredFields = ['@context', 'id', 'type', 'issuer', 'credentialSubject'];
+                console.log('🔍 Validating required fields...');
+
+                requiredFields.forEach(field => {
+                    if (!badge[field]) {
+                        errors.push(`Missing required field: ${field}`);
+                    }
+                });
+            }
+
+            static validateContext(badge, errors, warnings) {
+                console.log('🔍 Validating @context...');
+
+                if (!Array.isArray(badge['@context'])) {
+                    errors.push('@context must be an array');
+                    return;
+                }
+
+                REQUIRED_CONTEXTS.forEach(requiredContext => {
+                    if (!badge['@context'].includes(requiredContext)) {
+                        errors.push(`Missing required context: ${requiredContext}`);
+                    }
+                });
+
+                // Check for malformed URLs in context
+                badge['@context'].forEach((context, index) => {
+                    if (typeof context === 'string') {
+                        if (context.includes('https://https://')) {
+                            errors.push(`Malformed URL in @context[${index}]: ${context} (double https://)`);
+                        } else if (!context.startsWith('http') && context !== '@vocab') {
+                            warnings.push(`Non-HTTP context in @context[${index}]: ${context}`);
+                        }
+                    }
+                });
+            }
+
+            static validateTypes(badge, errors) {
+                console.log('🔍 Validating types...');
+
+                if (!Array.isArray(badge.type)) {
+                    errors.push('type must be an array');
+                    return;
+                }
+
+                if (!badge.type.includes('VerifiableCredential')) {
+                    errors.push('type must include "VerifiableCredential"');
+                }
+
+                const hasOpenBadgeType = badge.type.includes('OpenBadgeCredential') ||
+                                       badge.type.includes('AchievementCredential');
+                if (!hasOpenBadgeType) {
+                    errors.push('type must include "OpenBadgeCredential" or "AchievementCredential"');
+                }
+            }
+
+            static validateIssuer(badge, errors) {
+                console.log('🔍 Validating issuer...');
+
+                if (typeof badge.issuer === 'string') {
+                    if (!badge.issuer.startsWith('http')) {
+                        errors.push('issuer must be a valid URL when provided as string');
+                    }
+                } else if (typeof badge.issuer === 'object' && badge.issuer !== null) {
+                    if (!badge.issuer.id) {
+                        errors.push('issuer object must have an id field');
+                    } else if (!badge.issuer.id.startsWith('http')) {
+                        errors.push('issuer.id must be a valid URL');
+                    }
+                    if (!badge.issuer.type) {
+                        errors.push('issuer object must have a type field');
+                    }
+                } else {
+                    errors.push('issuer must be a string URL or object');
+                }
+            }
+
+            static validateCredentialSubject(badge, errors, warnings) {
+                console.log('🔍 Validating credentialSubject...');
+
+                if (!badge.credentialSubject || typeof badge.credentialSubject !== 'object') {
+                    errors.push('credentialSubject must be an object');
+                    return;
+                }
+
+                const subject = badge.credentialSubject;
+
+                // Check for achievement
+                if (!subject.achievement) {
+                    errors.push('credentialSubject must contain an achievement');
+                    return;
+                }
+
+                const achievement = subject.achievement;
+
+                // Validate achievement structure
+                if (!achievement.type || !Array.isArray(achievement.type)) {
+                    errors.push('achievement must have a type array');
+                } else if (!achievement.type.includes('Achievement')) {
+                    errors.push('achievement type must include "Achievement"');
+                }
+
+                if (!achievement.criteria) {
+                    errors.push('achievement must have criteria');
+                } else if (typeof achievement.criteria !== 'object') {
+                    warnings.push('achievement.criteria should be an object');
+                }
+
+                if (!achievement.name && !achievement.id) {
+                    warnings.push('achievement should have either a name or id');
+                }
+
+                // Validate subject identifier if present
+                if (subject.identifier && Array.isArray(subject.identifier)) {
+                    subject.identifier.forEach((ident, index) => {
+                        if (!ident.identityType || !ident.identityHash) {
+                            warnings.push(`identifier[${index}] should have identityType and identityHash`);
+                        }
+                    });
+                }
+            }
+
+            static validateDates(badge, warnings) {
+                console.log('🔍 Validating dates...');
+
+                ['validFrom', 'validUntil', 'issuanceDate', 'expirationDate'].forEach(dateField => {
+                    if (badge[dateField]) {
+                        try {
+                            const date = new Date(badge[dateField]);
+                            if (isNaN(date.getTime())) {
+                                warnings.push(`${dateField} is not a valid date: ${badge[dateField]}`);
+                            } else {
+                                // Check for expired badges
+                                if (dateField === 'validUntil' || dateField === 'expirationDate') {
+                                    if (date < new Date()) {
+                                        warnings.push(`Badge has expired (${dateField}: ${badge[dateField]})`);
+                                    }
+                                }
+                            }
+                        } catch (e) {
+                            warnings.push(`${dateField} date parsing error: ${e.message}`);
+                        }
+                    }
+                });
+            }
+
+            static validateSchemas(badge, warnings) {
+                console.log('🔍 Validating schemas...');
+
+                if (!badge.credentialSchema) {
+                    warnings.push('No credentialSchema found - recommended for OBv3 compliance');
+                    return;
+                }
+
+                if (!Array.isArray(badge.credentialSchema)) {
+                    warnings.push('credentialSchema should be an array');
+                    return;
+                }
+
+                const hasOBv3Schema = badge.credentialSchema.some(schema =>
+                    schema.id && OB_V3_SCHEMAS.some(obSchema =>
+                        schema.id === obSchema || schema.id.includes('ob/v3')
+                    )
+                );
+
+                if (!hasOBv3Schema) {
+                    warnings.push('No Open Badges v3 schema reference found in credentialSchema');
+                }
+
+                // Validate schema structure
+                badge.credentialSchema.forEach((schema, index) => {
+                    if (!schema.id) {
+                        warnings.push(`credentialSchema[${index}] missing id field`);
+                    }
+                    if (!schema.type) {
+                        warnings.push(`credentialSchema[${index}] missing type field`);
+                    }
+                });
+            }
+        }
+
+        // Signing preview generator
+        class SigningPreview {
+            static generate(badge, controller) {
+                console.log('👁️ Generating signing preview...');
+
+                return {
+                    'Badge ID': badge.id,
+                    'Badge Type': badge.type.join(', '),
+                    'Issuer': typeof badge.issuer === 'string' ? badge.issuer : badge.issuer.id,
+                    'Issuer Name': typeof badge.issuer === 'object' ? badge.issuer.name : 'N/A',
+                    'Subject ID': badge.credentialSubject.id,
+                    'Achievement Name': badge.credentialSubject.achievement.name || 'Unnamed Achievement',
+                    'Achievement ID': badge.credentialSubject.achievement.id,
+                    'Signer Controller': controller,
+                    'Signature Suite': 'Ed25519Signature2020',
+                    'Proof Purpose': 'assertionMethod',
+                    'Valid From': badge.validFrom || 'Not specified',
+                    'Valid Until': badge.validUntil || 'Not specified',
+                    'Contexts': badge['@context'].length + ' contexts',
+                    'Schemas': badge.credentialSchema ? badge.credentialSchema.length + ' schemas' : 'None'
+                };
+            }
+        }
+
+        // Initialize DOM event handlers
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('📄 DOM loaded, initializing event handlers...');
+
+            // Get DOM elements
+            const elements = {
+                validateBtn: document.getElementById('validateBtn'),
+                loadExampleBtn: document.getElementById('loadExampleBtn'),
+                badgeInput: document.getElementById('badgeInput'),
+                validationResult: document.getElementById('validationResult'),
+                proceedToSignBtn: document.getElementById('proceedToSignBtn'),
+                signingPreview: document.getElementById('signingPreview'),
+                loadExampleKeyBtn: document.getElementById('loadExampleKeyBtn'),
+                generateKeyBtn: document.getElementById('generateKeyBtn'),
+                signBadgeBtn: document.getElementById('signBadgeBtn'),
+                privateKeyInput: document.getElementById('privateKey'),
+                controllerInput: document.getElementById('controller'),
+                signResult: document.getElementById('signResult'),
+                downloadSection: document.getElementById('downloadSection'),
+                downloadBtn: document.getElementById('downloadBtn'),
+                keyPairInfo: document.getElementById('keyPairInfo'),
+                keyInfo: document.getElementById('keyInfo')
+            };
+
+            // Step navigation
+            function activateStep(stepNumber) {
+                console.log(`📍 Activating step ${stepNumber}`);
+                document.querySelectorAll('.step').forEach(step => step.classList.remove('active'));
+                document.getElementById(`step${stepNumber}`).classList.add('active');
+            }
+
+            // Badge validation handler
+            elements.validateBtn.addEventListener('click', function() {
+                console.log('🔍 Validate button clicked');
+                const badgeJson = elements.badgeInput.value.trim();
+
+                if (!badgeJson) {
+                    elements.validationResult.innerHTML = '<div class="error">❌ Please enter a badge JSON to validate.</div>';
+                    return;
+                }
+
+                try {
+                    const validation = OpenBadgeValidator.validate(badgeJson);
+                    let resultHtml = '';
+
+                    if (validation.valid) {
+                        resultHtml += '<div class="success">✅ Badge validation successful!</div>';
+                        currentBadge = validation.badge;
+                        elements.proceedToSignBtn.disabled = false;
+
+                        // Auto-advance to step 2
+                        setTimeout(() => activateStep(2), 500);
+
+                        // Generate signing preview
+                        const preview = SigningPreview.generate(currentBadge, elements.controllerInput.value);
+                        let previewHtml = '<div class="signing-info"><h4>📋 Signing Preview:</h4>';
+
+                        for (const [key, value] of Object.entries(preview)) {
+                            previewHtml += `<p><strong>${key}:</strong> ${value}</p>`;
+                        }
+                        previewHtml += '</div>';
+                        elements.signingPreview.innerHTML = previewHtml;
+
+                    } else {
+                        resultHtml += '<div class="error">❌ Badge validation failed!</div>';
+                        currentBadge = null;
+                        elements.proceedToSignBtn.disabled = true;
+                        elements.signingPreview.innerHTML = '';
+                    }
+
+                    // Show errors
+                    if (validation.errors && validation.errors.length > 0) {
+                        resultHtml += '<div class="validation-result"><h4>❌ Errors:</h4><ul>';
+                        validation.errors.forEach(error => {
+                            resultHtml += `<li style="color: red;">${error}</li>`;
+                        });
+                        resultHtml += '</ul></div>';
+                    }
+
+                    // Show warnings
+                    if (validation.warnings && validation.warnings.length > 0) {
+                        resultHtml += '<div class="validation-result"><h4>⚠️ Warnings:</h4><ul>';
+                        validation.warnings.forEach(warning => {
+                            resultHtml += `<li style="color: orange;">${warning}</li>`;
+                        });
+                        resultHtml += '</ul></div>';
+                    }
+
+                    elements.validationResult.innerHTML = resultHtml;
+
+                } catch (error) {
+                    console.error('❌ Validation error:', error);
+                    elements.validationResult.innerHTML = `<div class="error">❌ Validation error: ${error.message}</div>`;
+                }
+            });
+
+            // Load example badge
+            elements.loadExampleBtn.addEventListener('click', function() {
+                console.log('📄 Loading example badge...');
+
+                fetch('./uvh_at_microcredential_full_1edtech_proposal_more_LO.json')
+                    .then(response => {
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        return response.json();
+                    })
+                    .then(data => {
+                        elements.badgeInput.value = JSON.stringify(data, null, 2);
+                        elements.validateBtn.click();
+                    })
+                    .catch(error => {
+                        console.error('❌ Failed to load example:', error);
+                        elements.validationResult.innerHTML = `<div class="error">❌ Failed to load example badge: ${error.message}</div>`;
+                    });
+            });
+
+            // Proceed to signing
+            elements.proceedToSignBtn.addEventListener('click', function() {
+                console.log('➡️ Proceeding to signing step');
+                activateStep(3);
+            });
+
+            // Load example key
+            elements.loadExampleKeyBtn.addEventListener('click', function() {
+                console.log('📋 Loading example key...');
+
+                elements.privateKeyInput.value = "z6mBPb9F1xPKQa13y8z4U1MBa7aq4x9uhF7QG2LvFcaosxjcCbFmhQMQtYUk";
+                elements.controllerInput.value = "did:key:z6MkjZdnfHrbtVwNcr96U7k8qjxYafBttA218CdJM8Nw4iNp";
+                elements.keyInfo.textContent = "Example key loaded (base64url format, for testing only)";
+                elements.keyPairInfo.classList.remove('hidden');
+
+                updateSignButtonState();
+            });
+
+            // Generate new key pair
+            elements.generateKeyBtn.addEventListener('click', async function() {
+                console.log('🎲 Generating new key pair...');
+
+                try {
+                    const response = await fetch('/api/generate-key', { method: 'POST' });
+                    const result = await response.json();
+
+                    if (result.success) {
+                        elements.privateKeyInput.value = result.privateKey;
+                        elements.controllerInput.value = result.controller;
+                        elements.keyInfo.innerHTML = `
+                            <strong>Generated Key Pair:</strong><br>
+                            Private Key (base58btc): ${result.privateKeyBase58}<br>
+                            Public Key (base58btc): ${result.publicKeyBase58}<br>
+                            Controller: ${result.controller}
+                        `;
+                        elements.keyPairInfo.classList.remove('hidden');
+
+                        updateSignButtonState();
+                    } else {
+                        throw new Error(result.error);
+                    }
+                } catch (error) {
+                    console.error('❌ Key generation failed:', error);
+                    elements.signResult.innerHTML = `<div class="error">❌ Key generation failed: ${error.message}</div>`;
+                }
+            });
+
+            // Update sign button state
+            function updateSignButtonState() {
+                const hasKey = elements.privateKeyInput.value.trim();
+                const hasController = elements.controllerInput.value.trim();
+                const hasBadge = currentBadge !== null;
+
+                elements.signBadgeBtn.disabled = !hasKey || !hasController || !hasBadge;
+            }
+
+            // Monitor key inputs
+            [elements.privateKeyInput, elements.controllerInput].forEach(input => {
+                input.addEventListener('input', updateSignButtonState);
+            });
+
+            // Sign badge
+            elements.signBadgeBtn.addEventListener('click', async function() {
+                console.log('✍️ Starting badge signing...');
+
+                if (!currentBadge) {
+                    elements.signResult.innerHTML = '<div class="error">❌ No badge loaded. Please validate a badge first.</div>';
+                    return;
+                }
+
+                try {
+                    elements.signBadgeBtn.disabled = true;
+                    elements.signResult.innerHTML = '<div class="info">🔄 Sending badge to server for signing...</div>';
+
+                    const response = await fetch('/api/sign', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            badge: currentBadge,
+                            privateKey: elements.privateKeyInput.value.trim(),
+                            controller: elements.controllerInput.value.trim()
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        signedBadge = result.signedBadge;
+
+                        // Build validation result display
+                        let validationHtml = '';
+                        if (result.validation) {
+                            if (result.validation.valid) {
+                                validationHtml = `
+                                    <div class="success">🎯 Java Validator: PASSED ✅</div>
+                                    <p class="info">The signed badge was successfully validated by the official 1EdTech Java validator!</p>
+                                `;
+                            } else {
+                                validationHtml = `
+                                    <div class="error">🎯 Java Validator: FAILED ❌</div>
+                                    <p class="error">Issues found: ${result.validation.error || 'Unknown validation error'}</p>
+                                `;
+                            }
+                        } else {
+                            validationHtml = `
+                                <div class="warning">🎯 Java Validator: Could not connect ⚠️</div>
+                                <p class="warning">Make sure the Java validator is running on port 8081</p>
+                            `;
+                        }
+
+                        elements.signResult.innerHTML = `
+                            <div class="success">✅ Badge signed successfully!</div>
+                            ${validationHtml}
+                            <div class="validation-result">
+                                <h4>🔐 Signed Badge Preview:</h4>
+                                <p><strong>Proof added:</strong> ${signedBadge.proof ? 'Yes' : 'No'}</p>
+                                <p><strong>Signature type:</strong> ${signedBadge.proof?.[0]?.type || signedBadge.proof?.type || 'N/A'}</p>
+                                <p><strong>Cryptosuite:</strong> ${signedBadge.proof?.[0]?.cryptosuite || signedBadge.proof?.cryptosuite || 'N/A'}</p>
+                                <p><strong>Proof purpose:</strong> ${signedBadge.proof?.[0]?.proofPurpose || signedBadge.proof?.proofPurpose || 'N/A'}</p>
+                                <p><strong>Created:</strong> ${signedBadge.proof?.[0]?.created || signedBadge.proof?.created || 'N/A'}</p>
+                                <details>
+                                    <summary>View Full Signed Badge JSON</summary>
+                                    <pre>${JSON.stringify(signedBadge, null, 2)}</pre>
+                                </details>
+                            </div>
+                        `;
+                        elements.downloadSection.classList.remove('hidden');
+                    } else {
+                        throw new Error(result.error || 'Unknown signing error');
+                    }
+
+                } catch (error) {
+                    console.error('❌ Signing failed:', error);
+                    elements.signResult.innerHTML = `<div class="error">❌ Signing failed: ${error.message}</div>`;
+                } finally {
+                    elements.signBadgeBtn.disabled = false;
+                    updateSignButtonState();
+                }
+            });
+
+            // Download signed badge
+            elements.downloadBtn.addEventListener('click', function() {
+                console.log('💾 Downloading signed badge...');
+
+                if (!signedBadge) return;
+
+                const blob = new Blob([JSON.stringify(signedBadge, null, 2)], {
+                    type: 'application/json'
+                });
+
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `signed-badge-${new Date().toISOString().split('T')[0]}.json`;
+
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                console.log('✅ Download initiated');
+            });
+
+            // Initialize button states
+            elements.signBadgeBtn.disabled = true;
+            elements.proceedToSignBtn.disabled = true;
+
+            console.log('✅ Event handlers initialized successfully');
+        });
+    </script>
+</body>
+</html>
