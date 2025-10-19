@@ -13,6 +13,7 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3002;
+const VALIDATOR_URL = process.env.VALIDATOR || 'http://localhost:8081'
 
 // Middleware
 app.use(express.json());
@@ -23,9 +24,9 @@ async function validateWithJavaValidator(signedBadge) {
   try {
     console.log('🔍 Validating signed badge with Java validator...');
 
-    const validatorUrl = 'http://localhost:8081/api/validate?validatorId=OB30Inspector';
+    const validatorUrl = `${VALIDATOR_URL}/api/validate?validatorId=OB30Inspector`;
     const formData = new FormData();
-
+    console.log('Validator URL used:', validatorUrl || 'UNKNOWN');
     // Create a temporary JSON file from the signed badge
     const badgeJson = JSON.stringify(signedBadge, null, 2);
     const blob = new Blob([badgeJson], { type: 'application/json' });

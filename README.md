@@ -33,6 +33,10 @@ npm start
 ### Start the Java Validator (Optional)
 
 ```bash
+# If you do not have the latest version of the 1Edtech credentials validator, obtain it on github and clone it
+cd ..
+git clone https://github.com/1EdTech/digital-credentials-public-validator.git
+
 # In a separate terminal, navigate to inspector-vc-web
 cd ../digital-credentials-public-validator/inspector-vc-web
 SERVER_PORT=8081 mvn spring-boot:run
